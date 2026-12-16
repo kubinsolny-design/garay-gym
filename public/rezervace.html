@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vyberte trenéra a rezervujte si volný termín.">
+  <title>Rezervace tréninku · Garay Gym Slávie</title>
+  <link rel="icon" href="/garay-logo.png">
+  <link rel="stylesheet" href="/rezervace.css">
+  <link rel="stylesheet" href="/hlavicka.css">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <script src="/rezervace.js" type="module"></script>
+</head>
+<body class="booking-page">
+<a class="skip" href="#hlavni">Přeskočit na obsah</a>
+<header class="main-header">
+  <div class="wrap header-inner">
+    <a class="header-brand" href="/" aria-label="Garay Gym Slávie Havířov, úvod">
+      <img src="/garay-logo.png" alt="" width="68" height="48">
+      <span aria-hidden="true"><strong>Garay Gym</strong><small>Slávie Havířov</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Hlavní navigace">
+      <a href="/">Úvod</a>
+      <a href="/vybaveni.html">Vybavení</a>
+      <a href="/treneri.html">Trenéři</a>
+      <a href="/cenik.html">Ceník</a>
+    </nav>
+    <a class="header-booking" href="/rezervace.html" aria-current="page">Rezervovat trénink</a>
+  </div>
+</header>
+<main id="hlavni" class="wrap">
+<p class="demo" id="demo" hidden>Ukázka se zkušebními termíny. Používejte smyšlené údaje.</p>
+
+    <section id="public" hidden aria-labelledby="public-title">
+      <header class="intro">
+        <p class="location">Garay Gym · Havířov</p>
+        <h1 id="public-title">Rezervujte si osobní trénink</h1>
+        <p>Vyberte trenéra a volný termín. K rezervaci stačí jméno a e-mail.</p>
+      </header>
+      <form class="booking-layout" id="reserve">
+        <div class="booking-fields">
+          <fieldset class="panel">
+            <legend>Trenér</legend>
+            <div class="trainer-options">
+              <label class="trainer-option">
+                <input type="radio" name="trainer" value="jan" checked>
+                <img src="/jan-garay.jpg" width="56" height="60" alt="">
+                <span>Jan Garay</span>
+              </label>
+              <label class="trainer-option">
+                <input type="radio" name="trainer" value="adam">
+                <img src="/adam-micek.jpg" width="56" height="60" alt="">
+                <span>Adam Míček</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="panel">
+            <legend>Volný termín</legend>
+            <p class="hint" id="availability" aria-live="polite"></p>
+            <div id="slot-options" class="slot-options"></div>
+            <p id="no-slots" class="hint" hidden>Preferujete domluvu po telefonu? <a id="trainer-phone">Zavolat trenérovi</a></p>
+          </fieldset>
+          <fieldset class="panel">
+            <legend>Kontaktní údaje</legend>
+            <div class="contact-grid">
+              <label>Jméno<input name="name" autocomplete="name" maxlength="90" required></label>
+              <label>E-mail<input type="email" name="email" autocomplete="email" maxlength="160" required></label>
+            </div>
+            <p class="hint">E-mail uvidí vybraný trenér, aby vás mohl kontaktovat kvůli rezervaci.</p>
+          </fieldset>
+        </div>
+        <aside class="summary-card" aria-labelledby="summary-title">
+          <img class="summary-photo" src="/garay-posilovna.jpg" alt="Posilovna Garay Gym" width="420" height="160">
+          <div class="summary-body">
+            <h2 id="summary-title">Váš trénink</h2>
+            <dl>
+              <div><dt>Trenér</dt><dd id="selected-trainer">Jan Garay</dd></div>
+              <div><dt>Termín</dt><dd id="selected-time" aria-live="polite">Vyberte čas</dd></div>
+              <div><dt>Délka</dt><dd>60 minut</dd></div>
+            </dl>
+            <p class="hint">Astronautů 859/2, Havířov-Město</p>
+            <button type="submit" class="primary" disabled>Potvrdit rezervaci</button>
+            <p class="form-message" id="reserve-message" aria-live="polite"></p>
+          </div>
+        </aside>
+      </form>
+      <section id="confirmation" class="result" hidden aria-labelledby="confirmed-title">
+        <p class="status booked">Potvrzeno</p>
+        <h2 tabindex="-1" id="confirmed-title">Termín máte rezervovaný</h2>
+        <p class="confirmed-time" id="summary"></p>
+        <p>Garay Gym, Astronautů 859/2, Havířov-Město.</p>
+        <label>Odkaz pro zrušení rezervace<input id="cancellation-link" readonly></label>
+        <p class="hint">Odkaz si uložte. Potvrzení je k dispozici na této stránce.</p>
+        <div class="inline-actions"><button type="button" id="copy">Zkopírovat odkaz</button><a id="open-cancellation">Přejít ke zrušení</a></div>
+      </section>
+    </section>
+
+    <section id="cancel" class="result" hidden>
+      <h1>Zrušení rezervace</h1>
+      <p>Po zrušení se termín znovu uvolní.</p>
+      <button class="primary" type="button" id="cancel-visit">Zrušit rezervaci</button>
+      <a href="/rezervace.html" id="cancel-return" hidden>Zpět k volným termínům</a>
+    </section>
+
+    <section id="staff" hidden aria-labelledby="staff-title">
+      <header class="intro">
+        <p class="location">Garay Gym · Pro trenéry</p>
+        <h1 id="staff-title">Správa termínů</h1>
+      </header>
+      <form id="login" class="result" hidden>
+        <h2>Přihlášení trenéra</h2>
+        <label>Trenér<select name="trainer"><option value="jan">Jan Garay</option><option value="adam">Adam Míček</option></select></label>
+        <label>Heslo<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+        <button class="primary" type="submit">Přihlásit se</button>
+      </form>
+      <div id="schedule" hidden>
+        <div class="account">
+          <div><h2 id="trainer-name"></h2><p id="schedule-summary"></p></div>
+          <button id="logout" type="button">Odhlásit se</button>
+        </div>
+        <div class="schedule-layout">
+          <form id="add" class="result">
+            <h2>Nový termín</h2>
+            <label>Datum a začátek<input type="datetime-local" name="starts" required></label>
+            <p class="hint">60 minut · místní čas Havířova</p>
+            <button type="submit" class="primary">Vypsat termín</button>
+          </form>
+          <section aria-labelledby="upcoming-title" class="schedule-list">
+            <h2 id="upcoming-title">Nadcházející termíny</h2>
+            <div class="filters" aria-label="Filtr termínů">
+              <button type="button" data-filter="all" aria-pressed="true">Všechny</button>
+              <button type="button" data-filter="booked" aria-pressed="false">Rezervované</button>
+              <button type="button" data-filter="free" aria-pressed="false">Volné</button>
+            </div>
+            <div id="slots"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <p id="message" aria-live="polite"></p>
+</main>
+<footer class="main-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-contact">
+      <a class="footer-brand" href="/" aria-label="Garay Gym Slávie Havířov, úvod">
+        <img src="/garay-logo.png" alt="" width="68" height="48">
+        <span>Garay Gym <small>Slávie Havířov</small></span>
+      </a>
+      <address>Astronautů 859/2<br>736 01 Havířov-Město</address>
+      <a href="tel:+420608975786">+420 608 975 786</a>
+      <a href="mailto:info@garaygym.cz">info@garaygym.cz</a>
+    </div>
+    <section aria-labelledby="footer-hours">
+      <h2 id="footer-hours">Otevírací doba</h2>
+      <dl class="footer-hours">
+        <div><dt>Pondělí–pátek</dt><dd>7:30–21:00</dd></div>
+        <div><dt>Sobota–neděle</dt><dd>9:00–19:00</dd></div>
+      </dl>
+      <a href="/navsteva.html">Návštěva a trasa →</a>
+    </section>
+    <nav aria-labelledby="footer-nav">
+      <h2 id="footer-nav">Garay Gym</h2>
+      <ul>
+        <li><a href="/vybaveni.html">Vybavení</a></li>
+        <li><a href="/treneri.html">Trenéři</a></li>
+        <li><a href="/cenik.html">Ceník</a></li>
+        <li><a href="/klub.html">O klubu</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>Fitcentrum Garay Gym Slávie Havířov, z. s. · IČ 05177278</p>
+    <nav aria-label="Správa rezervací">
+      <a href="/rezervace.html?sprava" id="staff-link">Přístup pro trenéry</a>
+      <a href="/rezervace.html" id="public-link" hidden>Veřejná rezervace</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

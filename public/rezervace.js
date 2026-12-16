@@ -1,23 +1,16 @@
+import { remaining, showCalendar } from './kalendar.mjs';
+
 const trainers = {
   jan: { name: 'Jan Garay', phone: '+420608975786' },
   adam: { name: 'Adam Míček', phone: '+420604191135' },
+  maser: { name: 'Masáže', phone: '+420608975786' },
 };
 const fullDate = new Intl.DateTimeFormat('cs-CZ', {
   dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Prague',
 });
-const dayFormat = new Intl.DateTimeFormat('cs-CZ', {
-  weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Europe/Prague',
-});
-const hourFormat = new Intl.DateTimeFormat('cs-CZ', {
-  hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague',
-});
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
-const reservation = $('reserve');
-const bookButton = reservation.querySelector('button');
 const cancellationToken = new URLSearchParams(location.hash.slice(1)).get('zrusit');
-let availabilityRequest = 0;
-let slotTimes = new Map();
 let staffSlots = [];
 let filter = 'all';
 
@@ -51,61 +44,150 @@ function textElement(tag, text, className) {
   return element;
 }
 
-function renderTimes(slots) {
-  const container = $('slot-options');
-  const groups = new Map();
-  for (const slot of slots) {
-    const starts = Number(slot.starts);
-    slotTimes.set(slot.id, starts);
-    const day = dayFormat.format(starts);
-    if (!groups.has(day)) {
-      const row = document.createElement('section');
-      row.className = 'day-row';
-      const times = document.createElement('div');
-      times.className = 'day-times';
-      row.append(textElement('h3', day), times);
-      container.append(row);
-      groups.set(day, times);
-    }
-    const label = document.createElement('label');
-    label.className = 'slot-option';
-    const input = document.createElement('input');
-    const hour = hourFormat.format(starts);
-    input.type = 'radio';
-    input.name = 'id';
-    input.value = slot.id;
-    input.required = true;
-    input.setAttribute('aria-label', day + ', ' + hour);
-    label.append(input, textElement('span', hour));
-    groups.get(day).append(label);
-  }
+function confirmBooking(title, starts, token) {
+  $('summary').textContent = title + ' · ' + fullDate.format(Number(starts));
+  const link = new URL(location.pathname, location.origin);
+  link.hash = 'zrusit=' + token;
+  $('cancellation-link').value = link.href;
+  $('open-cancellation').href = link.href;
+  $('program-panel').hidden = $('trainer-choices').hidden = true;
+  $('confirmation').hidden = false;
+  $('confirmed-title').focus();
 }
 
-async function availability() {
-  const request = ++availabilityRequest;
-  const trainer = reservation.elements.trainer.value;
-  $('selected-trainer').textContent = trainers[trainer].name;
-  $('selected-time').textContent = 'Vyberte čas';
-  $('trainer-phone').href = 'tel:' + trainers[trainer].phone;
-  $('no-slots').hidden = true;
-  $('slot-options').replaceChildren();
-  slotTimes = new Map();
-  bookButton.disabled = true;
-  $('availability').textContent = 'Načítám volné termíny…';
-  try {
-    const { slots } = await api('?trener=' + trainer);
-    if (request !== availabilityRequest) return;
-    if (!slots.length) {
-      $('availability').textContent = 'Trenér zatím nemá vypsaný volný termín.';
-      $('no-slots').hidden = false;
-      return;
+function initCalendar() {
+  const requestedTrainer = query.get('trener');
+  const massage = query.get('sluzba') === 'masaze';
+  const group = !massage && !query.has('trener');
+  const choices = $('trainer-choices');
+  let provider = massage ? 'maser' : requestedTrainer === 'adam' ? 'adam' : 'jan';
+  const dialog = $('class-dialog');
+  const form = $('reserve-slot');
+  const submit = form.querySelector('button[type="submit"]');
+  const close = $('close-class');
+  let selected;
+
+  $(group ? 'tab-program' : massage ? 'tab-masaze' : 'tab-treneri').setAttribute('aria-current', 'page');
+  $('program-panel').hidden = false;
+  choices.hidden = group || massage;
+  $('booking-contact').textContent = group
+    ? 'Kontakt uvidí obsluha, která spravuje skupinové lekce.'
+    : 'Kontakt použijeme v souvislosti s rezervací.';
+  submit.textContent = group ? 'Rezervovat místo' : 'Rezervovat termín';
+
+  function setIndividualDetails() {
+    $('calendar-subtitle').textContent = (massage ? 'Masáže a regenerace' : 'Osobní trénink · ' + trainers[provider].name)
+      + ' · místní čas Havířova';
+    $('calendar-help').textContent = massage
+      ? 'Typ a délku masáže si domluvte na recepci na '
+      : 'Jiný termín si můžete domluvit s trenérem na ';
+    const phone = $('calendar-phone');
+    phone.href = 'tel:' + trainers[provider].phone;
+    phone.textContent = trainers[provider].phone.slice(4).replace(/(\d{3})(?=\d)/g, '$1 ');
+  }
+  if (!group) setIndividualDetails();
+
+  async function load(from, to) {
+    if (group) return (await api('?program')).events;
+    const selectedProvider = provider;
+    const params = new URLSearchParams({ trener: selectedProvider, od: from, do: to });
+    const { slots } = await api('?' + params);
+    return slots.map(slot => ({
+      ...slot, kind: 'individual', provider: selectedProvider, title: massage ? 'Masáž' : trainers[selectedProvider].name,
+    }));
+  }
+  const refresh = showCalendar({
+    group, load,
+    choose(event) {
+      selected = event;
+      form.reset();
+      $('class-title').textContent = event.title;
+      $('class-time').textContent = fullDate.format(Number(event.starts));
+      message('', false, 'class-message');
+      dialog.showModal();
+    },
+  });
+  if (!choices.hidden) {
+    choices.querySelectorAll('input[name="trainer"]').forEach(input => { input.checked = input.value === provider; });
+    choices.addEventListener('change', event => {
+      provider = event.target.value;
+      setIndividualDetails();
+      refresh();
+    });
+  }
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    if (submit.disabled) event.preventDefault();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!selected) return;
+    submit.disabled = close.disabled = true;
+    message('', false, 'class-message');
+    const slot = selected;
+    const details = group ? { action: 'class-reserve' } : { action: 'reserve', trainer: slot.provider };
+    api('', { ...fields(form), ...details, id: slot.id })
+      .then(result => {
+        dialog.close();
+        confirmBooking(slot.title, slot.starts, result.token);
+      })
+      .catch(error => {
+        message(error.message, true, 'class-message');
+        refresh();
+      })
+      .finally(() => { submit.disabled = close.disabled = false; });
+  });
+}
+
+function renderClasses(events, attendees) {
+  const list = $('staff-classes');
+  list.replaceChildren();
+  if (!events.length) list.append(textElement('p', 'Zatím nejsou vypsané žádné budoucí lekce.', 'hint'));
+  for (const event of events) {
+    const row = document.createElement('article');
+    row.className = 'manage-class';
+    const status = remaining(event) === null ? 'Rezervace uzavřená' : 'Rezervováno ' + event.booked + ' z ' + event.capacity;
+    row.append(textElement('h3', event.title), textElement('p', fullDate.format(Number(event.starts)) + ' · ' + status));
+    const form = document.createElement('form');
+    form.className = 'capacity-form';
+    const label = textElement('label', 'Počet míst');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.max = '500';
+    input.value = event.capacity ?? '';
+    label.append(input);
+    const save = textElement('button', 'Uložit kapacitu');
+    save.type = 'submit';
+    form.append(label, save);
+    form.addEventListener('submit', action => {
+      action.preventDefault();
+      busy(save, async () => {
+        await api('', { action: 'class-capacity', id: event.id, capacity: input.value });
+        await schedule();
+        message('Kapacita lekce byla uložena.');
+      });
+    });
+    row.append(form);
+    for (const attendee of attendees.filter(item => item.class_id === event.id)) {
+      const wrapper = textElement('div', '', 'class-attendee');
+      const email = textElement('a', attendee.email);
+      email.href = 'mailto:' + encodeURIComponent(attendee.email).replace('%40', '@');
+      const remove = textElement('button', 'Zrušit místo');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Zrušit místo · ' + attendee.guest);
+      remove.addEventListener('click', () => {
+        if (!confirm('Zrušit rezervované místo? O změně informujte návštěvníka e-mailem.')) return;
+        busy(remove, async () => {
+          await api('', { action: 'class-clear', id: attendee.id });
+          await schedule();
+          message('Místo bylo uvolněno.');
+        });
+      });
+      wrapper.append(textElement('span', attendee.guest), email, remove);
+      row.append(wrapper);
     }
-    renderTimes(slots);
-    $('availability').textContent = '';
-  } catch (error) {
-    if (request !== availabilityRequest) return;
-    $('availability').textContent = error.message;
-    $('no-slots').hidden = false;
+    list.append(row);
   }
 }
 
@@ -152,14 +234,24 @@ function renderSchedule() {
 }
 
 async function schedule() {
-  const { trainer, slots } = await api('?sprava');
+  const { trainer, slots, events, attendees } = await api('?sprava');
   $('login').hidden = Boolean(trainer);
   $('schedule').hidden = !trainer;
   if (!trainer) {
     staffSlots = [];
     $('slots').replaceChildren();
+    $('staff-classes').replaceChildren();
     return;
   }
+  $('class-schedule').hidden = trainer !== 'program';
+  $('individual-schedule').hidden = trainer === 'program';
+  if (trainer === 'program') {
+    $('trainer-name').textContent = 'Skupinové lekce';
+    $('schedule-summary').textContent = 'Nadcházející lekce: ' + events.length;
+    renderClasses(events, attendees);
+    return;
+  }
+  $('slot-length').textContent = trainer === 'maser' ? 'Místní čas Havířova · mezi začátky termínů je hodinový blok' : '60 minut · místní čas Havířova';
   $('trainer-name').textContent = trainers[trainer].name;
   staffSlots = slots;
   const booked = slots.filter(slot => Boolean(slot.guest)).length;
@@ -190,7 +282,7 @@ if (cancellationToken) {
       renderSchedule();
     });
   }
-  for (const action of ['login', 'add']) {
+  for (const action of ['login', 'add', 'class-add']) {
     $(action).addEventListener('submit', event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -200,7 +292,7 @@ if (cancellationToken) {
         form.reset();
         if (action === 'add' && filter === 'booked') buttons[0].click();
         await schedule();
-        if (action === 'add') message('Termín je zveřejněný.');
+        if (action !== 'login') message('Termín je zveřejněný.');
       });
     });
   }
@@ -211,46 +303,6 @@ if (cancellationToken) {
   }));
 } else {
   $('public').hidden = false;
-  const requestedTrainer = query.get('trener');
-  if (Object.hasOwn(trainers, requestedTrainer)) reservation.elements.trainer.value = requestedTrainer;
-  reservation.addEventListener('change', event => {
-    if (event.target.name === 'trainer') {
-      message('', false, 'reserve-message');
-      availability();
-    }
-    if (event.target.name === 'id') {
-      $('selected-time').textContent = fullDate.format(slotTimes.get(event.target.value));
-      bookButton.disabled = false;
-    }
-  });
-  availability();
-  reservation.addEventListener('submit', async event => {
-    event.preventDefault();
-    const data = fields(reservation);
-    if (!slotTimes.has(data.id)) return;
-    const fieldsets = [...reservation.querySelectorAll('fieldset')];
-    for (const fieldset of fieldsets) fieldset.disabled = true;
-    bookButton.disabled = true;
-    bookButton.textContent = 'Potvrzuji…';
-    message('', false, 'reserve-message');
-    try {
-      const result = await api('', { ...data, action: 'reserve' });
-      $('summary').textContent = trainers[data.trainer].name + ' · ' + fullDate.format(Number(result.starts));
-      const link = new URL(location.pathname, location.origin);
-      link.hash = 'zrusit=' + result.token;
-      $('cancellation-link').value = link.href;
-      $('open-cancellation').href = link.href;
-      reservation.hidden = true;
-      $('confirmation').hidden = false;
-      $('confirmed-title').focus();
-    } catch (error) {
-      message(error.message, true, 'reserve-message');
-      await availability();
-    } finally {
-      for (const fieldset of fieldsets) fieldset.disabled = false;
-      bookButton.textContent = 'Potvrdit rezervaci';
-    }
-  });
   $('copy').addEventListener('click', () => busy($('copy'), async () => {
     await navigator.clipboard.writeText($('cancellation-link').value);
     message('Odkaz zkopírován.');
@@ -260,4 +312,5 @@ if (cancellationToken) {
     history.replaceState(null, '', $('open-cancellation').href);
     location.reload();
   });
+  initCalendar();
 }

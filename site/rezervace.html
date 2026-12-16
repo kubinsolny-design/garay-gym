@@ -3,56 +3,51 @@
     <section id="public" hidden aria-labelledby="public-title">
       <header class="intro">
         <p class="location">Garay Gym · Havířov</p>
-        <h1 id="public-title">Rezervujte si osobní trénink</h1>
-        <p>Vyberte trenéra a volný termín. K rezervaci stačí jméno a e-mail.</p>
+        <h1 id="public-title">Program a rezervace</h1>
+        <nav class="booking-tabs" aria-label="Typ rezervace">
+          <a href="/rezervace.html" id="tab-program">Týdenní program</a>
+          <a href="?sluzba=masaze" id="tab-masaze">Masáže</a>
+          <a href="?trener=jan" id="tab-treneri">Osobní trénink</a>
+        </nav>
       </header>
-      <form class="booking-layout" id="reserve">
-        <div class="booking-fields">
-          <fieldset class="panel">
-            <legend>Trenér</legend>
-            <div class="trainer-options">
-              <label class="trainer-option">
-                <input type="radio" name="trainer" value="jan" checked>
-                <img src="/jan-garay.jpg" width="56" height="60" alt="">
-                <span>Jan Garay</span>
-              </label>
-              <label class="trainer-option">
-                <input type="radio" name="trainer" value="adam">
-                <img src="/adam-micek.jpg" width="56" height="60" alt="">
-                <span>Adam Míček</span>
-              </label>
-            </div>
-          </fieldset>
-          <fieldset class="panel">
-            <legend>Volný termín</legend>
-            <p class="hint" id="availability" aria-live="polite"></p>
-            <div id="slot-options" class="slot-options"></div>
-            <p id="no-slots" class="hint" hidden>Preferujete domluvu po telefonu? <a id="trainer-phone">Zavolat trenérovi</a></p>
-          </fieldset>
-          <fieldset class="panel">
-            <legend>Kontaktní údaje</legend>
-            <div class="contact-grid">
-              <label>Jméno<input name="name" autocomplete="name" maxlength="90" required></label>
-              <label>E-mail<input type="email" name="email" autocomplete="email" maxlength="160" required></label>
-            </div>
-            <p class="hint">E-mail uvidí vybraný trenér, aby vás mohl kontaktovat kvůli rezervaci.</p>
-          </fieldset>
+      <fieldset class="panel calendar-trainers" id="trainer-choices" hidden>
+        <legend>Trenér</legend>
+        <div class="trainer-options">
+          <label class="trainer-option">
+            <input type="radio" name="trainer" value="jan" checked>
+            <img src="/jan-garay.jpg" width="56" height="60" alt="">
+            <span>Jan Garay</span>
+          </label>
+          <label class="trainer-option">
+            <input type="radio" name="trainer" value="adam">
+            <img src="/adam-micek.jpg" width="56" height="60" alt="">
+            <span>Adam Míček</span>
+          </label>
         </div>
-        <aside class="summary-card" aria-labelledby="summary-title">
-          <img class="summary-photo" src="/garay-posilovna.jpg" alt="Posilovna Garay Gym" width="420" height="160">
-          <div class="summary-body">
-            <h2 id="summary-title">Váš trénink</h2>
-            <dl>
-              <div><dt>Trenér</dt><dd id="selected-trainer">Jan Garay</dd></div>
-              <div><dt>Termín</dt><dd id="selected-time" aria-live="polite">Vyberte čas</dd></div>
-              <div><dt>Délka</dt><dd>60 minut</dd></div>
-            </dl>
-            <p class="hint">Astronautů 859/2, Havířov-Město</p>
-            <button type="submit" class="primary" disabled>Potvrdit rezervaci</button>
-            <p class="form-message" id="reserve-message" aria-live="polite"></p>
+      </fieldset>
+      <section id="program-panel" hidden aria-labelledby="week-title">
+        <div class="week-toolbar">
+          <div><h2 id="week-title" aria-live="polite"></h2><p class="hint" id="calendar-subtitle">Skupinové lekce · místní čas Havířova</p></div>
+          <div class="week-controls">
+            <button type="button" id="prev-week" aria-label="Předchozí týden">←</button>
+            <button type="button" id="today-week">Tento týden</button>
+            <button type="button" id="next-week" aria-label="Následující týden">→</button>
           </div>
-        </aside>
-      </form>
+        </div>
+        <p class="hint" id="calendar-status" aria-live="polite"></p>
+        <div id="week-grid" class="week-grid"></div>
+        <p class="calendar-help"><span id="calendar-help">Pokud u lekce není otevřená rezervace, dostupnost ověříte na </span><a id="calendar-phone" href="tel:+420608975786">608 975 786</a>.</p>
+      </section>
+      <dialog id="class-dialog" aria-labelledby="class-title">
+        <form id="reserve-slot" class="result">
+          <h2 id="class-title"></h2><p id="class-time"></p>
+          <label>Jméno<input name="name" autocomplete="name" maxlength="90" required></label>
+          <label>E-mail<input type="email" name="email" autocomplete="email" maxlength="160" required></label>
+          <p class="hint" id="booking-contact">Kontakt použijeme v souvislosti s rezervací.</p>
+          <p class="form-message" id="class-message" aria-live="polite"></p>
+          <div class="inline-actions"><button type="submit" class="primary">Rezervovat místo</button><button type="button" id="close-class">Zavřít</button></div>
+        </form>
+      </dialog>
       <section id="confirmation" class="result" hidden aria-labelledby="confirmed-title">
         <p class="status booked">Potvrzeno</p>
         <h2 tabindex="-1" id="confirmed-title">Termín máte rezervovaný</h2>
@@ -73,12 +68,12 @@
 
     <section id="staff" hidden aria-labelledby="staff-title">
       <header class="intro">
-        <p class="location">Garay Gym · Pro trenéry</p>
+        <p class="location">Garay Gym · Pro personál</p>
         <h1 id="staff-title">Správa termínů</h1>
       </header>
       <form id="login" class="result" hidden>
-        <h2>Přihlášení trenéra</h2>
-        <label>Trenér<select name="trainer"><option value="jan">Jan Garay</option><option value="adam">Adam Míček</option></select></label>
+        <h2>Přihlášení do správy</h2>
+        <label>Účet<select name="trainer"><option value="jan">Jan Garay</option><option value="adam">Adam Míček</option><option value="maser">Masáže</option><option value="program">Skupinové lekce</option></select></label>
         <label>Heslo<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
         <button class="primary" type="submit">Přihlásit se</button>
       </form>
@@ -87,11 +82,11 @@
           <div><h2 id="trainer-name"></h2><p id="schedule-summary"></p></div>
           <button id="logout" type="button">Odhlásit se</button>
         </div>
-        <div class="schedule-layout">
+        <div class="schedule-layout" id="individual-schedule">
           <form id="add" class="result">
             <h2>Nový termín</h2>
             <label>Datum a začátek<input type="datetime-local" name="starts" required></label>
-            <p class="hint">60 minut · místní čas Havířova</p>
+            <p class="hint" id="slot-length">60 minut · místní čas Havířova</p>
             <button type="submit" class="primary">Vypsat termín</button>
           </form>
           <section aria-labelledby="upcoming-title" class="schedule-list">
@@ -102,6 +97,20 @@
               <button type="button" data-filter="free" aria-pressed="false">Volné</button>
             </div>
             <div id="slots"></div>
+          </section>
+        </div>
+        <div class="schedule-layout" id="class-schedule" hidden>
+          <form id="class-add" class="result">
+            <h2>Nová skupinová lekce</h2>
+            <label>Název<input name="title" maxlength="90" required></label>
+            <label>Datum a začátek<input type="datetime-local" name="starts" required></label>
+            <label>Počet míst<input type="number" name="capacity" min="1" max="500" step="1"></label>
+            <p class="hint">Prázdná kapacita zobrazí lekci v programu bez online rezervací.</p>
+            <button type="submit" class="primary">Přidat do programu</button>
+          </form>
+          <section aria-labelledby="class-schedule-title" class="schedule-list">
+            <h2 id="class-schedule-title">Nadcházející lekce</h2>
+            <div id="staff-classes"></div>
           </section>
         </div>
       </div>

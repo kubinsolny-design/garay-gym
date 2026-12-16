@@ -12,11 +12,13 @@ process.env.BOOKING_DB_FILE ??= fileURLToPath(new URL('./demo.db', import.meta.u
 process.env.BOOKING_SESSION_SECRET = randomBytes(32).toString('hex');
 process.env.BOOKING_JAN_PASSWORD = 'Garay-demo-Jan-2026';
 process.env.BOOKING_ADAM_PASSWORD = 'Garay-demo-Adam-2026';
+process.env.BOOKING_MASER_PASSWORD = 'Garay-demo-Maser-2026';
+process.env.BOOKING_PROGRAM_PASSWORD = 'Garay-demo-Program-2026';
 
 const query = await init();
 const day = 86_400_000;
 const tomorrow = Math.floor(Date.now() / day) * day + day;
-for (const [trainer, hour] of [['jan', 14], ['adam', 16]]) {
+for (const [trainer, hour] of [['jan', 14], ['adam', 16], ['maser', 12]]) {
   for (const offset of [0, 1, 3]) {
     const starts = tomorrow + offset * day + hour * 3_600_000;
     await query('INSERT OR IGNORE INTO slots (id, trainer, starts) VALUES (?, ?, ?)', randomUUID(), trainer, starts);
@@ -35,6 +37,8 @@ const assets = new Map([
   ['/hlavicka.css', ['hlavicka.css', 'text/css; charset=utf-8']],
   ['/rezervace.css', ['rezervace.css', 'text/css; charset=utf-8']],
   ['/rezervace.js', ['rezervace.js', 'text/javascript; charset=utf-8']],
+  ['/kalendar.mjs', ['kalendar.mjs', 'text/javascript; charset=utf-8']],
+  ['/program.mjs', ['program.mjs', 'text/javascript; charset=utf-8']],
   ['/garay-logo.png', ['garay-logo.png', 'image/png']],
   ['/jan-garay.jpg', ['jan-garay.jpg', 'image/jpeg']],
   ['/adam-micek.jpg', ['adam-micek.jpg', 'image/jpeg']],

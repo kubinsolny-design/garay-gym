@@ -7,7 +7,7 @@ const pages = [
   { path: '/cenik.html', file: 'cenik', nav: 'Ceník', title: 'Ceník', description: 'Jednodenní vstupy a permanentky Garay Gymu pro dospělé i studenty.' },
   { path: '/klub.html', file: 'klub', title: 'Oddíl kulturistiky a práce s mládeží', description: 'Garay Gym Slávie Havířov, práce s mládeží, soutěžní výsledky a partneři.' },
   { path: '/navsteva.html', file: 'navsteva', title: 'Návštěva posilovny', description: 'Adresa, otevírací doba, trasa a průběh první návštěvy.' },
-  { path: '/rezervace.html', file: 'rezervace', title: 'Rezervace tréninku', description: 'Vyberte trenéra a rezervujte si volný termín.' },
+  { path: '/rezervace.html', file: 'rezervace', title: 'Program a rezervace', description: 'Týdenní program skupinových lekcí, termíny masáží a osobních tréninků.' },
 ];
 
 function current(page, item) {
@@ -68,7 +68,7 @@ function footer(page) {
   <div class="wrap footer-bottom">
     <p>Fitcentrum Garay Gym Slávie Havířov, z. s. · IČ 05177278</p>
     <nav aria-label="Správa rezervací">
-      <a href="/rezervace.html?sprava" id="staff-link">Přístup pro trenéry</a>
+      <a href="/rezervace.html?sprava" id="staff-link">Přístup pro personál</a>
       ${page.file === 'rezervace' ? '<a href="/rezervace.html" id="public-link" hidden>Veřejná rezervace</a>' : ''}
     </nav>
   </div>
